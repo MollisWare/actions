@@ -1,0 +1,16 @@
+name: actions
+id: ari:cloud:compass:433f2c52-baf3-4040-bf96-3fd09bf998da:component/c10a88dc-15a4-484b-b7c7-f1c56f373c78/5283fa7d-2877-4529-8c9f-f206ff419cbd
+description: Shared workflows for running Skip continuous-integration actions
+configVersion: 1
+typeId: SERVICE
+fields:
+  tier: 4
+links:
+  - name: null
+    type: REPOSITORY
+    url: https://github.com/MollisWare/actions
+relationships:
+  DEPENDS_ON: []
+labels:
+  - source:github
+customFields: null
