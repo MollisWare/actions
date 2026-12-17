@@ -194,7 +194,10 @@ jobs:
 
       - name: Setup Environment
         id: setup
-        run: |
+        # The framework job also builds native variants of bridge-capable Lite packages.
+        env:
+          SKIP_BRIDGE: '1'
+        run: &setup-environment |
           # convert "refs/tags/1.0.0" to "1.0.0"
           # and "refs/heads/main" to "main"
           TAG=${GITHUB_REF#refs/*/}
@@ -204,7 +207,7 @@ jobs:
           echo "android-arch=$(uname -m | sed 's/arm64/arm64-v8a/')" >> $GITHUB_OUTPUT
           if [[ ${{ inputs.android-native-disabled }} != true ]]; then
             # check whether we use skip-bridge and so need the Android toolchain
-            SKIP_BRIDGE=1 swift package resolve
+            swift package resolve
             test -d Sources/SkipBridge || jq -e '.pins | any(.identity == "skip-bridge")' Package.resolved >> /dev/null && echo "skip-fuse=true" >> $GITHUB_OUTPUT || echo "Swift Android toolchain not required"
           fi
 
@@ -218,7 +221,8 @@ jobs:
           # classMethod java.lang.UnsupportedOperationException: Failed to create a Robolectric sandbox: Android SDK 36 requires Java 21 (have Java 17)
           echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> $GITHUB_ENV
 
-      - uses: skiptools/actions/setup-skip@v1
+      - &setup-skip
+        uses: skiptools/actions/setup-skip@v1
         with:
           verify-project: '.'
           skip-source: '${{ inputs.skip-source }}'
@@ -406,6 +410,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJson(inputs.android-emulator-runs-on) }}
+        android-sdk: ${{ fromJson(inputs.swift-android-sdk-version) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
@@ -440,16 +445,11 @@ jobs:
  
       - name: Setup Environment
         id: setup
-        run: |
-          echo "android-arch=$(uname -m | sed 's/arm64/arm64-v8a/')" >> $GITHUB_OUTPUT
-          # Robolectric needs Java 21
-          echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> $GITHUB_ENV
- 
-      - uses: skiptools/actions/setup-skip@v1
-        with:
-          verify-project: '.'
-          skip-source: '${{ inputs.skip-source }}'
- 
+        # Resolve in the same mode as the emulator tests, without forcing bridge mode.
+        run: *setup-environment
+
+      - *setup-skip
+
       - name: Install Prerequisities
         if: ${{ inputs.brew-install != '' }}
         run: brew install ${{ inputs.brew-install }}
