@@ -1,0 +1,45 @@
+name: 'Project board sync'
+
+# Keeps https://github.com/orgs/skiptools/projects/2 in sync with the open
+# issues and pull requests of the public skiptools repos. See
+# scripts/project-board-sync.mjs for the rules.
+#
+# Requires the repository secret PROJECT_BOARD_TOKEN: a classic personal access
+# token with the `project` and `public_repo` scopes. The built-in GITHUB_TOKEN
+# cannot write to organization projects or read other repositories.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log the changes without writing to the board'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-board-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test sync rules
+        run: node --test scripts/project-board-sync.test.mjs
+      - name: Sync board
+        run: node scripts/project-board-sync.mjs
+        env:
+          PROJECT_BOARD_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
+          BOARD_ORG: skiptools
+          BOARD_PROJECT_NUMBER: '2'
+          DRY_RUN: ${{ inputs.dry_run }}
